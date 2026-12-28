@@ -1,0 +1,36 @@
+thara=# \copy dim_student (student_key, student_id, first_name, last_name, email, date_of_birth, nationality, gender, campus, programme, entry_year) FROM 'dim_student.csv' WITH (FORMAT csv, HEADER true)
+COPY 20
+
+
+thara=# \copy dim_course (course_key, course_id, course_name, department, credits, level) FROM 'dim_course.csv' WITH (FORMAT csv, HEADER true)
+COPY 7
+
+thara=# \copy dim_date (date_key, full_date, semester, academic_year, month, year, quarter) FROM 'dim_date.csv' WITH (FORMAT csv, HEADER true)
+COPY 4
+
+thara=# \copy fact_enrollment (enrollment_key, student_key, course_key, date_key, grade, enrollment_count) FROM 'fact_enrollment.csv' WITH (FORMAT csv, HEADER true)
+COPY 73
+
+thara=# SELECT setval('dim_student_student_key_seq', (SELECT MAX(student_key) FROM dim_student)) AS students,
+thara-#        setval('dim_course_course_key_seq', (SELECT MAX(course_key) FROM dim_course)) AS courses,
+thara-#        setval('dim_date_date_key_seq', (SELECT MAX(date_key) FROM dim_date)) AS terms,
+thara-#        setval('fact_enrollment_enrollment_key_seq', (SELECT MAX(enrollment_key) FROM fact_enrollment)) AS facts;
+ students | courses | terms | facts
+----------+---------+-------+-------
+       20 |       7 |     4 |    73
+(1 row)
+
+
+thara=# SELECT 'dim_student' AS table_name, COUNT(*) AS row_count FROM dim_student
+thara-# UNION ALL SELECT 'dim_course', COUNT(*) FROM dim_course
+thara-# UNION ALL SELECT 'dim_date', COUNT(*) FROM dim_date
+thara-# UNION ALL SELECT 'fact_enrollment', COUNT(*) FROM fact_enrollment;
+   table_name    | row_count
+-----------------+-----------
+ dim_student     |        20
+ dim_course      |         7
+ dim_date        |         4
+ fact_enrollment |        73
+(4 rows)
+
+

@@ -1,0 +1,17 @@
+thara=# SELECT dd.academic_year,
+thara-#        dd.semester,
+thara-#        SUM(fe.enrollment_count) AS enrollments
+thara-# FROM fact_enrollment fe
+thara-# JOIN dim_date dd ON fe.date_key = dd.date_key
+thara-# GROUP BY ROLLUP (dd.academic_year, dd.semester)
+thara-# ORDER BY dd.academic_year, dd.semester;
+ academic_year |  semester  | enrollments
+---------------+------------+-------------
+ 2023/2024     | Semester 1 |          10
+ 2023/2024     | Semester 2 |          11
+ 2023/2024     |            |          21
+ 2024/2025     | Semester 1 |          31
+ 2024/2025     | Semester 2 |          21
+ 2024/2025     |            |          52
+               |            |          73
+(7 rows)
