@@ -1,0 +1,207 @@
+thara=# SELECT dc.department, SUM(fe.enrollment_count) AS enrollments
+thara-# FROM fact_enrollment fe
+thara-# JOIN dim_student ds ON fe.student_key = ds.student_key
+thara-# JOIN dim_course dc ON fe.course_key = dc.course_key
+thara-# JOIN dim_date dd ON fe.date_key = dd.date_key
+thara-# WHERE dd.academic_year = '2024/2025'
+thara-# AND dd.semester = 'Semester 1'
+thara-# GROUP BY dc.department
+thara-# ORDER BY dc.department;
+ department | enrollments
+------------+-------------
+ Business   |           6
+ Computing  |          25
+(2 rows)
+
+
+thara=# SELECT ds.campus, dd.semester,
+thara-#        SUM(fe.enrollment_count) AS enrollments
+thara-# FROM fact_enrollment fe
+thara-# JOIN dim_student ds ON fe.student_key = ds.student_key
+thara-# JOIN dim_course dc ON fe.course_key = dc.course_key
+thara-# JOIN dim_date dd ON fe.date_key = dd.date_key
+thara-# WHERE dc.department = 'Computing'
+thara-# AND dd.academic_year = '2024/2025'
+thara-# AND ds.campus IN ('Colombo', 'Kandy')
+thara-# GROUP BY ds.campus, dd.semester
+thara-# ORDER BY ds.campus, dd.semester;
+ campus  |  semester  | enrollments
+---------+------------+-------------
+ Colombo | Semester 1 |           7
+ Colombo | Semester 2 |           5
+ Kandy   | Semester 1 |           6
+ Kandy   | Semester 2 |           2
+(4 rows)
+
+
+thara=# SELECT dd.academic_year,
+thara-#        SUM(fe.enrollment_count) AS enrollments
+thara-# FROM fact_enrollment fe
+thara-# JOIN dim_date dd ON fe.date_key = dd.date_key
+thara-# GROUP BY dd.academic_year
+thara-# ORDER BY dd.academic_year;
+ academic_year | enrollments
+---------------+-------------
+ 2023/2024     |          21
+ 2024/2025     |          52
+(2 rows)
+
+
+thara=# SELECT dd.academic_year, dd.semester,
+thara-#        SUM(fe.enrollment_count) AS enrollments
+thara-# FROM fact_enrollment fe
+thara-# JOIN dim_date dd ON fe.date_key = dd.date_key
+thara-# GROUP BY dd.academic_year, dd.semester
+thara-# ORDER BY dd.academic_year, dd.semester;
+ academic_year |  semester  | enrollments
+---------------+------------+-------------
+ 2023/2024     | Semester 1 |          10
+ 2023/2024     | Semester 2 |          11
+ 2024/2025     | Semester 1 |          31
+ 2024/2025     | Semester 2 |          21
+(4 rows)
+
+
+thara=# SELECT dc.course_name,
+thara-#        SUM(fe.enrollment_count) AS enrollments
+thara-# FROM fact_enrollment fe
+thara-# JOIN dim_course dc ON fe.course_key = dc.course_key
+thara-# JOIN dim_date dd ON fe.date_key = dd.date_key
+thara-# WHERE dd.academic_year = '2024/2025'
+thara-# AND dd.semester = 'Semester 1'
+thara-# GROUP BY dc.course_name
+thara-# ORDER BY enrollments DESC, dc.course_name;
+                course_name                 | enrollments
+--------------------------------------------+-------------
+ Database Systems                           |           9
+ Object Oriented Programming                |           6
+ Web Development                            |           6
+ Data Warehousing and Business Intelligence |           4
+ Financial Accounting                       |           3
+ Marketing Principles                       |           3
+(6 rows)
+
+
+thara=# SELECT dc.department, dc.course_name,
+thara-#        SUM(fe.enrollment_count) AS enrollments
+thara-# FROM fact_enrollment fe
+thara-# JOIN dim_course dc ON fe.course_key = dc.course_key
+thara-# GROUP BY ROLLUP (dc.department, dc.course_name)
+thara-# ORDER BY dc.department, dc.course_name;
+ department |                course_name                 | enrollments
+------------+--------------------------------------------+-------------
+ Business   | Financial Accounting                       |           8
+ Business   | Marketing Principles                       |          10
+ Business   |                                            |          18
+ Computing  | Data Warehousing and Business Intelligence |          10
+ Computing  | Database Systems                           |          18
+ Computing  | Networking Fundamentals                    |           7
+ Computing  | Object Oriented Programming                |          10
+ Computing  | Web Development                            |          10
+ Computing  |                                            |          55
+            |                                            |          73
+(10 rows)
+
+
+
+thara=# SELECT dc.course_name,
+thara-#        SUM(fe.enrollment_count)
+thara-#        FILTER (WHERE dd.academic_year = '2023/2024') AS "2023/2024",
+thara-#        SUM(fe.enrollment_count)
+thara-#        FILTER (WHERE dd.academic_year = '2024/2025') AS "2024/2025"
+thara-# FROM fact_enrollment fe
+thara-# JOIN dim_course dc ON fe.course_key = dc.course_key
+thara-# JOIN dim_date dd ON fe.date_key = dd.date_key
+thara-# GROUP BY dc.course_name
+thara-# ORDER BY dc.course_name;
+                course_name                 | 2023/2024 | 2024/2025
+--------------------------------------------+-----------+-----------
+ Data Warehousing and Business Intelligence |         1 |         9
+ Database Systems                           |         7 |        11
+ Financial Accounting                       |         3 |         5
+ Marketing Principles                       |         4 |         6
+ Networking Fundamentals                    |         2 |         5
+ Object Oriented Programming                |         1 |         9
+ Web Development                            |         3 |         7
+(7 rows)
+
+
+
+thara=# SELECT dc.department, ds.campus,
+thara-#        SUM(fe.enrollment_count) AS enrollments
+thara-# FROM fact_enrollment fe
+thara-# JOIN dim_student ds ON fe.student_key = ds.student_key
+thara-# JOIN dim_course dc ON fe.course_key = dc.course_key
+thara-# GROUP BY GROUPING SETS (
+thara(#     (dc.department),
+thara(#     (ds.campus),
+thara(#     ()
+thara(# )
+thara-# ORDER BY dc.department, ds.campus;
+ department | campus  | enrollments
+------------+---------+-------------
+ Business   |         |          18
+ Computing  |         |          55
+            | Colombo |          24
+            | Kandy   |          18
+            | Online  |          20
+            | Unknown |          11
+            |         |          73
+(7 rows)
+
+
+
+thara=# SELECT dc.department, ds.campus,
+thara-#        GROUPING(dc.department) AS all_departments,
+thara-#        GROUPING(ds.campus) AS all_campuses,
+thara-#        SUM(fe.enrollment_count) AS enrollments
+thara-# FROM fact_enrollment fe
+thara-# JOIN dim_student ds ON fe.student_key = ds.student_key
+thara-# JOIN dim_course dc ON fe.course_key = dc.course_key
+thara-# GROUP BY CUBE (dc.department, ds.campus)
+thara-# ORDER BY dc.department, ds.campus;
+ department | campus  | all_departments | all_campuses | enrollments
+------------+---------+-----------------+--------------+-------------
+ Business   | Colombo |               0 |            0 |           8
+ Business   | Kandy   |               0 |            0 |           5
+ Business   | Online  |               0 |            0 |           3
+ Business   | Unknown |               0 |            0 |           2
+ Business   |         |               0 |            1 |          18
+ Computing  | Colombo |               0 |            0 |          16
+ Computing  | Kandy   |               0 |            0 |          13
+ Computing  | Online  |               0 |            0 |          17
+ Computing  | Unknown |               0 |            0 |           9
+ Computing  |         |               0 |            1 |          55
+            | Colombo |               1 |            0 |          24
+            | Kandy   |               1 |            0 |          18
+            | Online  |               1 |            0 |          20
+            | Unknown |               1 |            0 |          11
+            |         |               1 |            1 |          73
+(15 rows)
+
+
+thara=# SELECT fe.grade,
+thara-#        GROUPING(fe.grade) AS is_total,
+thara-#        SUM(fe.enrollment_count) AS enrollments
+thara-# FROM fact_enrollment fe
+thara-# GROUP BY ROLLUP (fe.grade)
+thara-# ORDER BY fe.grade;
+ grade | is_total | enrollments
+-------+----------+-------------
+ A     |        0 |           9
+ B     |        0 |          12
+ C     |        0 |           8
+ D     |        0 |          10
+ F     |        0 |          15
+ Z     |        0 |           1
+       |        0 |          18
+       |        1 |          73
+(8 rows)
+
+
+thara=# SELECT COUNT(*) AS fact_rows
+thara-# FROM fact_enrollment;
+ fact_rows
+-----------
+        73
+(1 row)
